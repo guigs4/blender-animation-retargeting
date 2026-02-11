@@ -1,6 +1,7 @@
 import os
 import bpy
 from bpy_extras.io_utils import ImportHelper
+from bpy_extras import anim_utils
 from .log import info
 
 
@@ -20,7 +21,8 @@ def get_keyframes(obj):
 	frames = []
 	anim = obj.animation_data
 	if anim is not None and anim.action is not None:
-		for fcu in anim.action.fcurves:
+		channelbag = anim_utils.action_get_channelbag_for_slot(anim.action, anim.action_slot)
+		for fcu in channelbag.fcurves:
 			for keyframe in fcu.keyframe_points:
 				x, y = keyframe.co
 				if x not in frames:
@@ -58,9 +60,9 @@ def transfer_anim(ctx):
 
 	for target_bone in ctx.target.pose.bones:
 		if ctx.setting_bake_mapped_bones_only:
-			target_bone.bone.select = True if ctx.get_mapping_for_target(target_bone.name) else False
+			target_bone.select = True if ctx.get_mapping_for_target(target_bone.name) else False
 		else:
-			target_bone.bone.select = True
+			target_bone.select = True
 
 	bpy.ops.nla.bake(
 		frame_start=int(min(keyframes)),
@@ -94,7 +96,7 @@ class BakingBakeOperator(bpy.types.Operator):
 
 		ctx.setting_disable_drivers = True
 		ctx.update_drivers()
-		
+
 		context.window_manager.popup_menu(
 			title='Bake Complete',
 			icon='INFO',
@@ -110,7 +112,7 @@ class BakingBatchFBXImportOperator(bpy.types.Operator, ImportHelper):
 	bl_idname = 'baking.batch_import'
 	bl_label = 'Batch FBX Import & Bake'
 	bl_description = 'Select multiple FBX files having the same source armature, and bake each file\'s animations into an Action on the target armature'
-	
+
 	directory: bpy.props.StringProperty(subtype='DIR_PATH')
 	files: bpy.props.CollectionProperty(name='File paths', type=bpy.types.OperatorFileListElement)
 	filter_glob: bpy.props.StringProperty(
